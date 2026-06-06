@@ -1,0 +1,46 @@
+# Vuln Agent Configuration
+# Bug Bounty Agent - Configuracion principal
+
+model: "qwen2.5:32b"          # Modelo Ollama a usar
+require_approval: true         # Confirmacion Telegram entre fases
+
+# Targets - SOLO sistemas autorizados
+# Ejemplos: laboratorios locales, HackTheBox, programas de bug bounty con scope
+targets:
+  - "http://localhost:8080"    # DVWA/Juice Shop local
+  # - "target.example.com"     # Uncomment para targets reales con autorizacion
+
+scan_options:
+  nmap_flags: "-sV -sC --script=vuln"
+  nuclei_severity: ["critical", "high", "medium"]
+  max_concurrent: 2
+  timeout_seconds: 3600
+  rate_limit: "100"           # Requests por segundo (stealth mode)
+
+# Bug Bounty specific settings
+bugbounty:
+  js_analysis_enabled: true
+  logic_hunt_enabled: true
+  max_js_files: 50            # Limitar analisis JS para no saturar
+  max_endpoints: 200          # Limitar endpoints a procesar
+  shodan_api_key: ""          # Opcional: API key de Shodan
+  
+# Notifications
+notifications:
+  telegram: true
+  notify_on: ["finding", "phase_complete", "error", "hypothesis"]
+  report_format: "markdown"
+  max_message_length: 4000    # Telegram limit
+
+agent:
+  loop_interval_minutes: 30
+  max_retries: 3
+  save_raw_output: true
+  
+# Phase configuration
+phases:
+  - "recon"        # Subdominios, wayback, shodan
+  - "crawl"        # Mapeo de la app + modelo mental LLM
+  - "js_analysis"  # Endpoints ocultos, secrets en JS
+  - "logic_hunt"   # Hipotesis de logica de negocio
+  - "reporting"    # Reporte final priorizado
